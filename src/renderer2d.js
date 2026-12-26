@@ -104,21 +104,21 @@ export class Renderer2D {
         const isLight = theme === 'light';
         this.palette = {
             isLight,
-            bg: isLight ? '#f4f7fc' : '#080c17',
-            gridMajor: isLight ? 'rgba(59,130,246,0.22)' : 'rgba(56,189,248,0.18)',
-            gridMinor: isLight ? 'rgba(100,116,139,0.16)' : 'rgba(148,163,184,0.09)',
-            axis: isLight ? 'rgba(51,65,85,0.45)' : 'rgba(148,163,184,0.38)',
-            text: isLight ? '#0f172a' : '#e2e8f0',
-            textMuted: isLight ? '#475569' : '#94a3b8',
-            vel: isLight ? '#0284c7' : '#38bdf8',
-            acc: '#f59e0b',
-            cone: isLight ? 'rgba(217,119,6,0.65)' : 'rgba(251,191,36,0.58)',
-            coneFill: isLight ? 'rgba(245,158,11,0.07)' : 'rgba(251,191,36,0.06)',
-            ke: isLight ? '#0284c7' : '#38bdf8',
-            pe: isLight ? '#7c3aed' : '#a78bfa',
-            te: isLight ? '#059669' : '#34d399',
-            cardBg: isLight ? 'rgba(255,255,255,0.82)' : 'rgba(15,23,42,0.72)',
-            border: isLight ? 'rgba(148,163,184,0.35)' : 'rgba(148,163,184,0.16)',
+            bg: isLight ? '#f6f6f3' : '#09090b',
+            gridMajor: isLight ? 'rgba(9,9,11,0.10)' : 'rgba(255,255,255,0.085)',
+            gridMinor: isLight ? 'rgba(9,9,11,0.055)' : 'rgba(255,255,255,0.045)',
+            axis: isLight ? 'rgba(9,9,11,0.28)' : 'rgba(255,255,255,0.24)',
+            text: isLight ? '#111113' : '#fafafa',
+            textMuted: isLight ? '#71717a' : '#71717a',
+            vel: isLight ? '#18181b' : '#e4e4e7',
+            acc: isLight ? '#b45309' : '#f59e0b',
+            cone: isLight ? 'rgba(180,83,9,0.55)' : 'rgba(245,158,11,0.52)',
+            coneFill: isLight ? 'rgba(180,83,9,0.045)' : 'rgba(245,158,11,0.045)',
+            ke: isLight ? '#0369a1' : '#93c5fd',
+            pe: isLight ? '#52525b' : '#a1a1aa',
+            te: isLight ? '#047857' : '#34d399',
+            teFill: isLight ? 'rgba(4,120,87,0.08)' : 'rgba(52,211,153,0.09)',
+            border: isLight ? 'rgba(9,9,11,0.09)' : 'rgba(255,255,255,0.085)',
         };
     }
 
@@ -314,16 +314,16 @@ export class Renderer2D {
         ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Potential-well radial heat glow (top-down curvature cue)
+        // Potential-well radial shading (restrained monochrome / amber for BH)
         if (isTop && showCurvature) {
             for (const b of this.physics.bodies) {
                 if (b.mass < 25) continue;
                 const { sx, sy } = this._worldToScreen(entry, b.px, b.py, b.pz, viewKey);
-                const wellR = clamp(Math.sqrt(b.mass) * sc * 0.38, 22, 180);
+                const wellR = clamp(Math.sqrt(b.mass) * sc * 0.42, 20, 170);
                 const grad = ctx.createRadialGradient(sx, sy, 1, sx, sy, wellR);
-                const glowCol = b.isBH ? '#f97316' : b.color;
-                grad.addColorStop(0, rgba(glowCol, pal.isLight ? 0.24 : 0.26));
-                grad.addColorStop(0.5, rgba(glowCol, pal.isLight ? 0.08 : 0.09));
+                const glowCol = b.isBH ? '#f59e0b' : (pal.isLight ? '#18181b' : '#ffffff');
+                grad.addColorStop(0, rgba(glowCol, b.isBH ? 0.22 : (pal.isLight ? 0.08 : 0.09)));
+                grad.addColorStop(0.5, rgba(glowCol, b.isLight ? 0.03 : 0.03));
                 grad.addColorStop(1, rgba(glowCol, 0));
                 ctx.fillStyle = grad;
                 ctx.beginPath();
@@ -632,7 +632,11 @@ export class Renderer2D {
             if (hist.length < 2) continue;
             const isSel = b.id === selectedId;
             const isRef = b.id === refId;
-            const col = b.isBH ? '#f97316' : (isSel ? (pal.isLight ? '#0f172a' : '#ffffff') : b.color);
+            let col = b.isBH ? '#f59e0b' : (isSel ? (pal.isLight ? '#111113' : '#fafafa') : b.color);
+            if (pal.isLight && !b.isBH && !isSel) {
+                const [cr, cg, cb] = parseCssColorToRgb(col);
+                if (0.299 * cr + 0.587 * cg + 0.114 * cb > 190) col = '#52525b';
+            }
 
             ctx.strokeStyle = col;
             ctx.lineWidth = isSel || isRef ? 2.6 : 1.7;
@@ -673,29 +677,20 @@ export class Renderer2D {
             }
         }
 
-        // Axis labels & Lorentz frame readout (positioned cleanly below header & maximize button!)
-        ctx.font = '600 11px JetBrains Mono, monospace';
-        ctx.fillStyle = pal.text;
-        ctx.fillText(refBody ? "ct'" : 'ct', cx + 7, 22);
-        ctx.fillText(refBody ? "x'" : 'x', w - 24, cy - 7);
+        // Clean borderless axis labels & Lorentz frame readout (zero collision with header!)
+        ctx.font = '500 9.5px JetBrains Mono, monospace';
+        ctx.fillStyle = refBody ? (pal.isLight ? '#b45309' : '#f59e0b') : pal.textMuted;
+        const badgeText = refBody
+            ? `REF ${refBody.name} · β ${beta.toFixed(3)} · γ ${gamma.toFixed(3)}`
+            : `LAB · c=${c.toFixed(0)} · βmax ${this.physics.lastStats.maxBeta.toFixed(3)}`;
+        const bw = ctx.measureText(badgeText).width;
+        ctx.fillText(badgeText, w - bw - 10, 34);
 
         ctx.font = '500 10px JetBrains Mono, monospace';
         ctx.fillStyle = pal.textMuted;
-        ctx.fillText('световой конус (45°)', cx + 10, h - 10);
-
-        const badgeText = refBody
-            ? `СО: ${refBody.name} | β=${beta.toFixed(3)} | γ=${gamma.toFixed(3)}`
-            : `Лаб. СО | c=${c.toFixed(0)} | βmax=${this.physics.lastStats.maxBeta.toFixed(3)}`;
-        const bw = ctx.measureText(badgeText).width + 14;
-        ctx.fillStyle = pal.cardBg;
-        ctx.strokeStyle = pal.border;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(w - bw - 10, 36, bw, 20, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = pal.text;
-        ctx.fillText(badgeText, w - bw - 3, 49.5);
+        ctx.fillText(refBody ? "ct'" : 'ct', cx + 7, 50);
+        ctx.fillText(refBody ? "x'" : 'x', w - 20, cy - 7);
+        ctx.fillText('45° cone', cx + 8, h - 10);
     }
 
     _drawTelemetry() {
@@ -709,56 +704,69 @@ export class Renderer2D {
         ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // KPI header strip
-        const pad = 10;
-        const kpiTop = 34;
-        const kpiH = 42;
-        const kpiW = (w - pad * 2 - 12) / 3;
+        // Flush hairline instrument strip (zero nested rounded boxes!)
+        const stripTop = 28;
+        const stripH = 40;
+        const stripBot = stripTop + stripH;
 
-        const kpis = [
-            { label: 'ДРЕЙФ ЭНЕРГИИ ΔE/E₀', value: `${s.driftPct >= 0 ? '+' : ''}${s.driftPct.toFixed(3)}%`, color: Math.abs(s.driftPct) < 1.0 ? pal.te : '#f59e0b' },
-            { label: 'МАКС. β = v/c  |  γ', value: `${s.maxBeta.toFixed(3)} | ${s.maxGamma.toFixed(3)}`, color: pal.ke },
-            { label: 'ВРЕМЯ  |  FPS  |  ТЕЛА', value: `${formatTime(this.physics.time, units)} | ${fps} | ${this.physics.bodies.length}`, color: pal.text },
+        ctx.strokeStyle = pal.border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, stripTop); ctx.lineTo(w, stripTop);
+        ctx.moveTo(0, stripBot); ctx.lineTo(w, stripBot);
+        ctx.stroke();
+
+        const tShort = units === 'astro'
+            ? `${(this.physics.time * 0.01).toFixed(2)}y`
+            : `${this.physics.time.toFixed(1)}s`;
+        const cols = [
+            { label: 'DRIFT ΔE/E₀', value: `${s.driftPct >= 0 ? '+' : ''}${s.driftPct.toFixed(4)}%`, color: Math.abs(s.driftPct) < 1.0 ? pal.te : pal.acc },
+            { label: 'MAX β / γ', value: `${s.maxBeta.toFixed(3)} · ${s.maxGamma.toFixed(3)}`, color: pal.text },
+            { label: 'T · FPS · N', value: `${tShort} · ${fps} · ${this.physics.bodies.length}`, color: pal.text },
         ];
-
-        kpis.forEach((k, idx) => {
-            const x = pad + idx * (kpiW + 6);
-            ctx.fillStyle = pal.cardBg;
-            ctx.strokeStyle = pal.border;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(x, kpiTop, kpiW, kpiH, 8);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.font = '600 8.5px Inter, sans-serif';
+        const colW = w / cols.length;
+        const valSize = colW < 118 ? 9.5 : 11;
+        cols.forEach((k, idx) => {
+            const x = idx * colW;
+            if (idx > 0) {
+                ctx.beginPath();
+                ctx.moveTo(x, stripTop);
+                ctx.lineTo(x, stripBot);
+                ctx.strokeStyle = pal.border;
+                ctx.stroke();
+            }
+            ctx.font = '500 8px JetBrains Mono, monospace';
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText(k.label, x + 8, kpiTop + 14);
+            ctx.fillText(k.label, x + 8, stripTop + 14);
 
-            ctx.font = '600 11.5px JetBrains Mono, monospace';
+            ctx.font = `600 ${valSize}px JetBrains Mono, monospace`;
             ctx.fillStyle = k.color;
-            ctx.fillText(k.value, x + 8, kpiTop + 32);
+            ctx.fillText(k.value, x + 8, stripTop + 31);
         });
 
-        // Energy time-series plot
-        const px = pad;
-        const py = kpiTop + kpiH + 10;
-        const pw = w - pad * 2;
+        // Full-bleed edge-to-edge energy plot
+        const px = 12;
+        const py = stripBot + 12;
+        const pw = w - 24;
         const ph = h - py - 24;
-        if (ph < 30) return;
+        if (ph < 28) return;
 
-        ctx.fillStyle = pal.cardBg;
-        ctx.strokeStyle = pal.border;
-        ctx.beginPath();
-        ctx.roundRect(px, py, pw, ph, 8);
-        ctx.fill();
-        ctx.stroke();
+        // Subtle horizontal guide lines
+        ctx.strokeStyle = pal.gridMinor;
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 3; g++) {
+            const gy = py + (g / 3) * ph;
+            ctx.beginPath();
+            ctx.moveTo(px, gy);
+            ctx.lineTo(px + pw, gy);
+            ctx.stroke();
+        }
 
         const data = this.physics.telemetry;
         if (data.length < 2) {
-            ctx.font = '500 11px Inter, sans-serif';
+            ctx.font = '500 10.5px JetBrains Mono, monospace';
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText('Сбор телеметрии энергии...', px + 12, py + ph / 2);
+            ctx.fillText('sampling energy…', px, py + ph / 2);
             return;
         }
 
@@ -772,20 +780,28 @@ export class Renderer2D {
             if (d.te > maxV) maxV = d.te;
         }
         const span = Math.max(1e-3, maxV - minV);
-        minV -= span * 0.08;
-        maxV += span * 0.08;
+        minV -= span * 0.1;
+        maxV += span * 0.1;
 
-        const mapX = (i) => px + 8 + (i / (data.length - 1)) * (pw - 16);
-        const mapY = (v) => py + ph - 8 - ((v - minV) / (maxV - minV)) * (ph - 18);
+        const mapX = (i) => px + (i / (data.length - 1)) * pw;
+        const mapY = (v) => py + ph - ((v - minV) / (maxV - minV)) * ph;
 
-        // Zero energy line if inside range
         if (minV < 0 && maxV > 0) {
             const zy = mapY(0);
             ctx.strokeStyle = pal.gridMajor;
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(px + 6, zy); ctx.lineTo(px + pw - 6, zy); ctx.stroke();
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(px, zy); ctx.lineTo(px + pw, zy); ctx.stroke();
             ctx.setLineDash([]);
         }
+
+        // Subtle fill under Total Energy E
+        ctx.fillStyle = pal.teFill;
+        ctx.beginPath();
+        ctx.moveTo(mapX(0), py + ph);
+        for (let i = 0; i < data.length; i++) ctx.lineTo(mapX(i), mapY(data[i].te));
+        ctx.lineTo(mapX(data.length - 1), py + ph);
+        ctx.closePath();
+        ctx.fill();
 
         const plotSeries = (key, color, width) => {
             ctx.strokeStyle = color;
@@ -800,25 +816,25 @@ export class Renderer2D {
             ctx.stroke();
         };
 
-        plotSeries('ke', pal.ke, 1.7);
-        plotSeries('pe', pal.pe, 1.7);
-        plotSeries('te', pal.te, 2.2);
+        plotSeries('ke', pal.ke, 1.35);
+        plotSeries('pe', pal.pe, 1.35);
+        plotSeries('te', pal.te, 1.85);
 
-        // Legend row
-        ctx.font = '600 9.5px JetBrains Mono, monospace';
-        const ly = h - 9;
+        // Minimal bottom legend
+        ctx.font = '500 9.5px JetBrains Mono, monospace';
+        const ly = h - 8;
         const items = [
-            { col: pal.ke, txt: `K=${s.kinetic.toFixed(0)}` },
-            { col: pal.pe, txt: `U=${s.potential.toFixed(0)}` },
-            { col: pal.te, txt: `E=K+U=${s.total.toFixed(0)}` },
+            { col: pal.ke, txt: `K ${s.kinetic.toFixed(0)}` },
+            { col: pal.pe, txt: `U ${s.potential.toFixed(0)}` },
+            { col: pal.te, txt: `E ${s.total.toFixed(0)}` },
         ];
-        let lx = px + 4;
+        let lx = px;
         for (const it of items) {
             ctx.fillStyle = it.col;
-            ctx.fillRect(lx, ly - 7, 10, 3);
+            ctx.fillRect(lx, ly - 5, 8, 2);
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText(it.txt, lx + 14, ly);
-            lx += ctx.measureText(it.txt).width + 32;
+            ctx.fillText(it.txt, lx + 12, ly);
+            lx += ctx.measureText(it.txt).width + 28;
         }
     }
 

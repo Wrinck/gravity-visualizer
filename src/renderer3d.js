@@ -116,8 +116,8 @@ export class Renderer3D {
 
     _createViewport(container, initialPos, viewKey) {
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color('#060913');
-        scene.fog = new THREE.FogExp2('#060913', 0.0022);
+        scene.background = new THREE.Color('#09090b');
+        scene.fog = new THREE.FogExp2('#09090b', 0.0018);
 
         const w = Math.max(10, container.clientWidth);
         const h = Math.max(10, container.clientHeight);
@@ -145,10 +145,10 @@ export class Renderer3D {
         const starPos = new Float32Array(starCount * 3);
         const starCol = new Float32Array(starCount * 3);
         const palette = [
-            new THREE.Color('#e2e8f0'),
-            new THREE.Color('#93c5fd'),
-            new THREE.Color('#fef08a'),
-            new THREE.Color('#c4b5fd'),
+            new THREE.Color('#fafafa'),
+            new THREE.Color('#d4d4d8'),
+            new THREE.Color('#a1a1aa'),
+            new THREE.Color('#fde68a'),
         ];
         for (let i = 0; i < starCount; i++) {
             const rad = 220 + Math.random() * 520;
@@ -158,7 +158,7 @@ export class Renderer3D {
             starPos[i * 3 + 1] = rad * Math.cos(phi);
             starPos[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
             const c = palette[i % palette.length];
-            const bright = 0.5 + Math.random() * 0.5;
+            const bright = 0.35 + Math.random() * 0.5;
             starCol[i * 3] = c.r * bright;
             starCol[i * 3 + 1] = c.g * bright;
             starCol[i * 3 + 2] = c.b * bright;
@@ -167,25 +167,25 @@ export class Renderer3D {
         starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
         starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
         const starMat = new THREE.PointsMaterial({
-            size: 1.25,
+            size: 0.95,
             vertexColors: true,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.55,
             depthWrite: false,
         });
         const stars = new THREE.Points(starGeo, starMat);
         scene.add(stars);
 
         // Equatorial orbital plane grid (X–Z, Y = 0)
-        const grid = new THREE.GridHelper(160, 16, 0x334155, 0x172033);
+        const grid = new THREE.GridHelper(160, 16, 0x27272a, 0x16161a);
         grid.material.transparent = true;
-        grid.material.opacity = 0.55;
+        grid.material.opacity = 0.72;
         scene.add(grid);
 
         // Subtle axes cue
         const axes = new THREE.AxesHelper(10);
         axes.material.transparent = true;
-        axes.material.opacity = 0.35;
+        axes.material.opacity = 0.28;
         scene.add(axes);
 
         // Balanced lighting
@@ -250,15 +250,15 @@ export class Renderer3D {
     applyTheme(theme) {
         this.theme = theme;
         const isLight = theme === 'light';
-        const bgHex = isLight ? '#eef2f9' : '#060913';
-        const cCenter = isLight ? 0x94a3b8 : 0x334155;
-        const cLine = isLight ? 0xcbd5e1 : 0x162036;
+        const bgHex = isLight ? '#f6f6f3' : '#09090b';
+        const cCenter = isLight ? 0xcbd0d6 : 0x2a2a30;
+        const cLine = isLight ? 0xe4e4e0 : 0x17171b;
 
         for (const vp of [this.side, this.iso]) {
             vp.scene.background = new THREE.Color(bgHex);
-            vp.scene.fog = new THREE.FogExp2(bgHex, isLight ? 0.0014 : 0.0022);
+            vp.scene.fog = new THREE.FogExp2(bgHex, isLight ? 0.0012 : 0.0018);
             vp.stars.visible = !isLight;
-            vp.ambient.intensity = isLight ? 0.85 : 0.55;
+            vp.ambient.intensity = isLight ? 0.9 : 0.55;
 
             vp.scene.remove(vp.grid);
             vp.grid.geometry.dispose();
@@ -267,10 +267,14 @@ export class Renderer3D {
 
             const grid = new THREE.GridHelper(160, 16, cCenter, cLine);
             grid.material.transparent = true;
-            grid.material.opacity = isLight ? 0.72 : 0.52;
+            grid.material.opacity = isLight ? 0.85 : 0.72;
             grid.visible = this.getShowGrid ? this.getShowGrid() : true;
             vp.grid = grid;
             vp.scene.add(grid);
+        }
+        for (const entry of this.bodyVisuals.values()) {
+            entry.side.ring.material.color.set(isLight ? 0x111113 : 0xfafafa);
+            entry.iso.ring.material.color.set(isLight ? 0x111113 : 0xfafafa);
         }
     }
 
@@ -388,13 +392,13 @@ export class Renderer3D {
 
         mesh.userData = { bodyId: body.id };
 
-        // Selection ring
-        const rGeo = new THREE.RingGeometry(body.radius * 1.48, body.radius * 1.66, 40);
+        // Selection ring (thin precision monochrome)
+        const rGeo = new THREE.RingGeometry(body.radius * 1.48, body.radius * 1.60, 48);
         const rMat = new THREE.MeshBasicMaterial({
-            color: 0x38bdf8,
+            color: this.theme === 'light' ? 0x111113 : 0xfafafa,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.92,
+            opacity: 0.9,
             depthWrite: false,
         });
         const ring = new THREE.Mesh(rGeo, rMat);
@@ -507,8 +511,12 @@ export class Renderer3D {
         const h = body.history;
         const count = Math.min(h.length, this.maxTrailPts);
         const startIdx = h.length - count;
-        const baseColor = new THREE.Color(body.isBH ? '#ff7b29' : body.color);
-        const fadeBg = new THREE.Color(this.theme === 'light' ? '#eef2f9' : '#060913');
+        const baseColor = new THREE.Color(body.isBH ? '#f59e0b' : body.color);
+        if (this.theme === 'light' && !body.isBH) {
+            const lum = 0.299 * baseColor.r + 0.587 * baseColor.g + 0.114 * baseColor.b;
+            if (lum > 0.7) baseColor.multiplyScalar(0.55);
+        }
+        const fadeBg = new THREE.Color(this.theme === 'light' ? '#f6f6f3' : '#09090b');
 
         for (let k = 0; k < count; k++) {
             const pt = h[startIdx + k];

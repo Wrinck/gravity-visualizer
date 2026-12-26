@@ -1,5 +1,4 @@
-// Gravity Visualizer Pro — Application Controller
-// Connects PhysicsEngine, Renderer3D, Renderer2D, Presets, Inspector Drawer, Hotkeys & Export/Import.
+// Gravity Visualizer Pro — Application Controller (Monochrome Precision Studio)
 
 import {
     CFG,
@@ -9,8 +8,8 @@ import {
     formatPos,
     formatSchwarzschild,
     formatSpeed,
-    formatTime,
     inferBodyKind,
+    formatTime,
     normalizeLegacyBody,
 } from './config.js';
 import { PhysicsEngine } from './physics.js';
@@ -20,7 +19,15 @@ import { Renderer2D } from './renderer2d.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
-// ---------- STATE ----------
+const ICONS = {
+    pause: '<rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/>',
+    play: '<polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-6 6M3 21l6-6"/>',
+    shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>',
+};
+
 const state = {
     running: true,
     timeScale: 1.0,
@@ -40,26 +47,29 @@ const state = {
     fps: 60,
 };
 
-// ---------- DOM ----------
 const UI = {
     presetSel: $('#presetSel'),
     btnResetScene: $('#btnResetScene'),
     btnStepBack: $('#btnStepBack'),
     btnPlayPause: $('#btnPlayPause'),
+    playPauseIcon: $('#playPauseIcon'),
     btnStepFwd: $('#btnStepFwd'),
     timeScaleSlider: $('#timeScaleSlider'),
     timeScaleBtn: $('#timeScaleBtn'),
     btnRelToggle: $('#btnRelToggle'),
     collMode: $('#collMode'),
     btnSpawnMode: $('#btnSpawnMode'),
+    btnHelp: $('#btnHelp'),
+    helpPopover: $('#helpPopover'),
     btnThemeToggle: $('#btnThemeToggle'),
+    themeIcon: $('#themeIcon'),
     btnResetCam: $('#btnResetCam'),
     btnPanelToggle: $('#btnPanelToggle'),
     mainGrid: $('#mainGrid'),
     drawer: $('#drawer'),
     drawerBackdrop: $('#drawerBackdrop'),
     btnCloseDrawer: $('#btnCloseDrawer'),
-    presetGrid: $('#presetGrid'),
+    presetList: $('#presetList'),
     sliderC: $('#sliderC'), valC: $('#valC'),
     sliderEps: $('#sliderEps'), valEps: $('#valEps'),
     sliderTrail: $('#sliderTrail'), valTrail: $('#valTrail'),
@@ -96,7 +106,7 @@ function showToast(msg) {
     UI.toast.textContent = msg;
     UI.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => UI.toast.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => UI.toast.classList.remove('show'), 1900);
 }
 
 function log(msg) {
@@ -109,7 +119,6 @@ function log(msg) {
     }
 }
 
-// ---------- ENGINE & RENDERERS ----------
 const physics = new PhysicsEngine({
     c: CFG.DEFAULT_C,
     softening: CFG.DEFAULT_SOFTENING,
@@ -163,9 +172,7 @@ physics.onBodyRemoved = (b) => {
         UI.infoCard.classList.remove('visible');
         UI.selectedEditorWrap.style.display = 'none';
     }
-    if (state.minkowskiRefId === b.id) {
-        state.minkowskiRefId = null;
-    }
+    if (state.minkowskiRefId === b.id) state.minkowskiRefId = null;
     updateObjectListUI();
 };
 physics.onLog = (m) => log(m);
@@ -174,39 +181,37 @@ physics.onRewindSync = () => {
     updateInfoCard();
 };
 
-// ---------- THEME ----------
 function applyTheme(t) {
     state.theme = t === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', state.theme);
     localStorage.setItem('gv-theme', state.theme);
-    UI.btnThemeToggle.textContent = state.theme === 'light' ? '🌙' : '☀️';
+    UI.themeIcon.innerHTML = state.theme === 'light' ? ICONS.moon : ICONS.sun;
     r3d.applyTheme(state.theme);
     r2d.applyTheme(state.theme);
 }
 
-// ---------- PRESETS ----------
 function populatePresets() {
     UI.presetSel.innerHTML = '';
-    UI.presetGrid.innerHTML = '';
+    UI.presetList.innerHTML = '';
     for (const p of Object.values(SCENE_PRESETS)) {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = `${p.icon} ${p.short}`;
+        opt.textContent = p.short;
         UI.presetSel.appendChild(opt);
 
-        const card = document.createElement('button');
-        card.className = 'preset-card';
-        card.dataset.preset = p.id;
+        const row = document.createElement('button');
+        row.className = 'preset-row';
+        row.dataset.preset = p.id;
         const title = document.createElement('span');
-        title.className = 'preset-card-title';
-        title.textContent = `${p.icon} ${p.name}`;
+        title.className = 'preset-row-title';
+        title.textContent = p.name;
         const desc = document.createElement('span');
-        desc.className = 'preset-card-desc';
+        desc.className = 'preset-row-desc';
         desc.textContent = p.description;
-        card.appendChild(title);
-        card.appendChild(desc);
-        card.addEventListener('click', () => loadPreset(p.id));
-        UI.presetGrid.appendChild(card);
+        row.appendChild(title);
+        row.appendChild(desc);
+        row.addEventListener('click', () => loadPreset(p.id));
+        UI.presetList.appendChild(row);
     }
 }
 
@@ -214,12 +219,12 @@ function populateQuickAdd() {
     UI.quickAddGrid.innerHTML = '';
     for (const [key, spec] of Object.entries(SINGLE_BODY_PRESETS)) {
         const btn = document.createElement('button');
-        const ic = document.createElement('span');
-        ic.textContent = spec.icon;
-        ic.style.fontSize = '15px';
+        const dot = document.createElement('span');
+        dot.className = 'obj-dot';
+        dot.style.background = spec.isBH ? '#f59e0b' : spec.color;
         const lb = document.createElement('span');
         lb.textContent = spec.label;
-        btn.appendChild(ic);
+        btn.appendChild(dot);
         btn.appendChild(lb);
         btn.addEventListener('click', () => {
             const orb = physics.computeOrbitalSpawn(key === 'comet' ? 38 : null, key === 'comet' ? 4 : 0.6);
@@ -235,7 +240,7 @@ function populateQuickAdd() {
             if (b) {
                 physics.resetEnergyBaseline();
                 selectBody(b.id);
-                showToast(`Добавлен: ${b.name}`);
+                showToast(`+ ${b.name}`);
             }
         });
         UI.quickAddGrid.appendChild(btn);
@@ -252,7 +257,7 @@ function syncPhysicsControls() {
     UI.collMode.value = physics.collisionMode;
     UI.btnRelToggle.classList.toggle('active', physics.relativity);
     UI.presetSel.value = state.presetId;
-    $$('.preset-card').forEach((el) => {
+    $$('.preset-row').forEach((el) => {
         el.classList.toggle('active', el.dataset.preset === state.presetId);
     });
 }
@@ -279,11 +284,9 @@ function loadPreset(presetId) {
     r3d.resetCameras();
     syncPhysicsControls();
     updateObjectListUI();
-    log(`Сцена загружена: ${preset.name}`);
-    showToast(`${preset.icon} ${preset.name}`);
+    log(`Сцена: ${preset.name}`);
 }
 
-// ---------- SELECTION & EDITOR ----------
 function selectBody(id) {
     const b = physics.findBody(id);
     if (!b) return;
@@ -311,7 +314,7 @@ function deselectBody() {
 function deleteSelected() {
     if (!state.selectedBodyId) return;
     const b = physics.removeBodyById(state.selectedBodyId);
-    if (b) showToast(`Удалён: ${b.name}`);
+    if (b) showToast(`Удалено: ${b.name}`);
 }
 
 function updateInfoCard() {
@@ -321,8 +324,8 @@ function updateInfoCard() {
         return;
     }
     const kind = inferBodyKind(b.mass, b.isBH);
-    UI.infoSwatch.style.background = b.isBH ? '#f97316' : b.color;
-    UI.infoTitle.textContent = `${kind.icon} ${b.name}`;
+    UI.infoSwatch.style.background = b.isBH ? '#f59e0b' : b.color;
+    UI.infoTitle.textContent = `${b.name} · ${kind.label}`;
     UI.infoMass.textContent = formatMass(b.mass, state.units);
     UI.infoVel.textContent = `${formatSpeed(b.speed, state.units)} (${b.beta.toFixed(3)}c)`;
     UI.infoGamma.textContent = b.gamma.toFixed(4);
@@ -331,7 +334,7 @@ function updateInfoCard() {
     UI.infoPos.textContent = formatPos(b.pos, state.units);
     UI.btnFollowBody.classList.toggle('active', state.followSelected);
     UI.btnSetMinkRef.classList.toggle('active', state.minkowskiRefId === b.id);
-    UI.btnSetMinkRef.textContent = state.minkowskiRefId === b.id ? '📐 СО активна' : '📐 СО';
+    UI.btnSetMinkRef.textContent = state.minkowskiRefId === b.id ? 'СО активна' : 'СО';
 }
 
 function updateObjectListUI() {
@@ -345,27 +348,41 @@ function updateObjectListUI() {
         left.className = 'obj-left';
         const dot = document.createElement('span');
         dot.className = 'obj-dot';
-        dot.style.background = b.isBH ? '#f97316' : b.color;
+        dot.style.background = b.isBH ? '#f59e0b' : b.color;
         const info = document.createElement('div');
         const nameEl = document.createElement('div');
         nameEl.className = 'obj-name';
         nameEl.textContent = b.name;
         const metaEl = document.createElement('div');
         metaEl.className = 'obj-meta mono';
-        metaEl.textContent = `M=${b.mass.toFixed(1)} · v=${b.speed.toFixed(1)}`;
+        metaEl.textContent = `M ${b.mass.toFixed(1)} · v ${b.speed.toFixed(1)}`;
         info.appendChild(nameEl);
         info.appendChild(metaEl);
         left.appendChild(dot);
         left.appendChild(info);
 
-        const badges = document.createElement('div');
-        badges.className = 'obj-badges';
-        if (b.isBH) badges.textContent += '🌑';
-        if (b.id === state.minkowskiRefId) badges.textContent += '📐';
-        if (b.id === state.selectedBodyId && state.followSelected) badges.textContent += '🎯';
+        const right = document.createElement('div');
+        if (b.isBH) {
+            const tag = document.createElement('span');
+            tag.className = 'obj-tag amber';
+            tag.textContent = 'BH';
+            right.appendChild(tag);
+        }
+        if (b.id === state.minkowskiRefId) {
+            const tag = document.createElement('span');
+            tag.className = 'obj-tag amber';
+            tag.textContent = 'REF';
+            right.appendChild(tag);
+        }
+        if (b.id === state.selectedBodyId && state.followSelected) {
+            const tag = document.createElement('span');
+            tag.className = 'obj-tag';
+            tag.textContent = 'CAM';
+            right.appendChild(tag);
+        }
 
         li.appendChild(left);
-        li.appendChild(badges);
+        li.appendChild(right);
         li.addEventListener('click', () => selectBody(b.id));
         UI.objList.appendChild(li);
     }
@@ -384,34 +401,35 @@ function spawnFromSlingshot(pos, vel) {
     if (b) {
         physics.resetEnergyBaseline();
         selectBody(b.id);
-        showToast(`Запущено: ${b.name} (v=${b.speed.toFixed(1)})`);
+        showToast(`+ ${b.name} (v=${b.speed.toFixed(1)})`);
     }
 }
 
 function setRunning(val) {
     state.running = val;
-    UI.btnPlayPause.textContent = state.running ? '⏸' : '▶';
+    UI.playPauseIcon.innerHTML = state.running ? ICONS.pause : ICONS.play;
     UI.btnPlayPause.title = state.running ? 'Пауза (Space)' : 'Старт (Space)';
 }
 
 function setTimeScale(v) {
     state.timeScale = Number(v);
     UI.timeScaleSlider.value = String(state.timeScale);
-    const prefix = state.timeScale < 0 ? '⏪ ' : '';
-    UI.timeScaleBtn.textContent = `${prefix}×${Math.abs(state.timeScale).toFixed(1)}`;
+    const sign = state.timeScale < 0 ? '−' : '×';
+    UI.timeScaleBtn.textContent = `${sign}${Math.abs(state.timeScale).toFixed(1)}`;
 }
 
 function toggleSpawnMode(forceVal) {
     state.spawnMode = forceVal !== undefined ? forceVal : !state.spawnMode;
     document.body.classList.toggle('spawn-mode', state.spawnMode);
     UI.btnSpawnMode.classList.toggle('active', state.spawnMode);
-    if (state.spawnMode) showToast('Кликните и потяните на 2D-виде для запуска тела');
+    if (state.spawnMode) showToast('Клик + перетаскивание на 2D-виде');
 }
 
 function toggleDrawer(open) {
     const next = open !== undefined ? open : !UI.drawer.classList.contains('open');
     UI.drawer.classList.toggle('open', next);
     UI.drawerBackdrop.classList.toggle('open', next);
+    if (next) UI.helpPopover.classList.remove('open');
 }
 
 function toggleMaximize(vpId) {
@@ -419,14 +437,16 @@ function toggleMaximize(vpId) {
         state.maximizedId = null;
         UI.mainGrid.classList.remove('has-maximized');
         $$('.viewport').forEach((v) => v.classList.remove('maximized'));
-        $$('[data-max]').forEach((b) => { b.textContent = '⤢'; });
+        $$('[data-max] svg').forEach((s) => { s.innerHTML = ICONS.expand; });
     } else {
         state.maximizedId = vpId;
         UI.mainGrid.classList.add('has-maximized');
         $$('.viewport').forEach((v) => v.classList.toggle('maximized', v.id === vpId));
-        $$('[data-max]').forEach((b) => { b.textContent = b.dataset.max === vpId ? '⤡' : '⤢'; });
+        $$('[data-max]').forEach((b) => {
+            const svg = b.querySelector('svg');
+            if (svg) svg.innerHTML = b.dataset.max === vpId ? ICONS.shrink : ICONS.expand;
+        });
     }
-    // Force immediate + post-layout WebGL resize
     r3d.resizeAll();
     requestAnimationFrame(() => r3d.resizeAll());
     setTimeout(() => r3d.resizeAll(), 60);
@@ -457,8 +477,8 @@ UI.btnRelToggle.addEventListener('click', () => {
     physics.relativity = !physics.relativity;
     physics.resetEnergyBaseline();
     syncPhysicsControls();
-    log(`Поправки ОТО: ${physics.relativity ? 'ВКЛ' : 'ВЫКЛ'}`);
-    showToast(physics.relativity ? 'ОТО: включено (1PN прецессия)' : 'ОТО: выключено (Ньютон)');
+    log(`ОТО 1PN: ${physics.relativity ? 'ON' : 'OFF'}`);
+    showToast(physics.relativity ? 'ОТО 1PN включено' : 'Ньютон (ОТО выключено)');
 });
 
 UI.collMode.addEventListener('change', (e) => {
@@ -467,11 +487,21 @@ UI.collMode.addEventListener('change', (e) => {
 });
 
 UI.btnSpawnMode.addEventListener('click', () => toggleSpawnMode());
+UI.btnHelp.addEventListener('click', (e) => {
+    e.stopPropagation();
+    UI.helpPopover.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+    if (!UI.helpPopover.contains(e.target) && e.target !== UI.btnHelp) {
+        UI.helpPopover.classList.remove('open');
+    }
+});
+
 UI.btnThemeToggle.addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
 UI.btnResetCam.addEventListener('click', () => {
     r3d.resetCameras();
     r2d.resetViews();
-    showToast('Камеры и масштаб сброшены');
+    showToast('Камеры сброшены');
 });
 UI.btnPanelToggle.addEventListener('click', () => toggleDrawer());
 UI.btnCloseDrawer.addEventListener('click', () => toggleDrawer(false));
@@ -512,7 +542,7 @@ UI.chkCurvature.addEventListener('change', (e) => { state.showCurvature = e.targ
 
 UI.btnZeroCOM.addEventListener('click', () => {
     physics.zeroMomentum();
-    showToast('Система переведена в СО центра масс');
+    showToast('Импульс обнулён');
 });
 UI.btnClearAll.addEventListener('click', () => {
     r3d.clearAll();
@@ -523,7 +553,6 @@ UI.btnClearAll.addEventListener('click', () => {
     UI.infoCard.classList.remove('visible');
     UI.selectedEditorWrap.style.display = 'none';
     updateObjectListUI();
-    showToast('Сцена очищена');
 });
 
 UI.btnAddBody.addEventListener('click', () => {
@@ -532,14 +561,13 @@ UI.btnAddBody.addEventListener('click', () => {
     const pos = UI.inpPos.value.split(',').map((x) => parseFloat(x.trim()));
     const vel = UI.inpVel.value.split(',').map((x) => parseFloat(x.trim()));
     if (pos.length !== 3 || vel.length !== 3 || pos.some(Number.isNaN) || vel.some(Number.isNaN)) {
-        showToast('Ошибка: укажите 3 числа через запятую');
+        showToast('Формат: 3 числа через запятую');
         return;
     }
     const b = physics.addBody({ mass, density, pos, vel });
     if (b) {
         physics.resetEnergyBaseline();
         selectBody(b.id);
-        showToast(`Добавлен: ${b.name}`);
     }
 });
 
@@ -574,9 +602,6 @@ UI.btnFollowBody.addEventListener('click', () => {
     if (state.followSelected) {
         const b = physics.findBody(state.selectedBodyId);
         if (b) r3d.focusBody(b);
-        showToast('Слежение камерой включено');
-    } else {
-        showToast('Слежение выключено');
     }
     updateInfoCard();
     updateObjectListUI();
@@ -584,14 +609,7 @@ UI.btnFollowBody.addEventListener('click', () => {
 
 UI.btnSetMinkRef.addEventListener('click', () => {
     if (!state.selectedBodyId) return;
-    if (state.minkowskiRefId === state.selectedBodyId) {
-        state.minkowskiRefId = null;
-        showToast('Лабораторная система отсчёта');
-    } else {
-        state.minkowskiRefId = state.selectedBodyId;
-        const b = physics.findBody(state.selectedBodyId);
-        showToast(`СО Минковского: ${b ? b.name : ''}`);
-    }
+    state.minkowskiRefId = state.minkowskiRefId === state.selectedBodyId ? null : state.selectedBodyId;
     updateInfoCard();
     updateObjectListUI();
 });
@@ -618,7 +636,6 @@ UI.btnExportJSON.addEventListener('click', () => {
         bodies: physics.bodies.map((b) => b.snapshot()),
     };
     downloadFile(JSON.stringify(payload, null, 2), `gravity_scene_T${physics.time.toFixed(1)}.json`, 'application/json');
-    showToast('JSON экспортирован');
 });
 
 UI.btnImportJSON.addEventListener('click', () => UI.fileInput.click());
@@ -648,11 +665,10 @@ UI.fileInput.addEventListener('change', (e) => {
             state.minkowskiRefId = meta.ref || null;
             syncPhysicsControls();
             updateObjectListUI();
-            log(`Импортировано ${normalized.length} тел из ${file.name}`);
-            showToast(`Загружено тел: ${normalized.length}`);
+            log(`Импорт: ${normalized.length} тел`);
         } catch (err) {
             log(`Ошибка импорта: ${err.message}`);
-            showToast(`Ошибка JSON: ${err.message}`);
+            showToast(`Ошибка: ${err.message}`);
         }
         UI.fileInput.value = '';
     };
@@ -665,7 +681,6 @@ UI.btnExportCSV.addEventListener('click', () => {
         csv += `${b.id},"${b.name}",${physics.time.toFixed(4)},${b.mass},${b.px},${b.py},${b.pz},${b.vx},${b.vy},${b.vz},${b.beta.toFixed(6)},${b.gamma.toFixed(6)},${b.properTime.toFixed(4)}\n`;
     }
     downloadFile(csv, `gravity_coords_T${physics.time.toFixed(1)}.csv`, 'text/csv;charset=utf-8');
-    showToast('CSV экспортирован');
 });
 
 UI.btnClearLogs.addEventListener('click', () => {
@@ -678,7 +693,7 @@ UI.btnSaveLogs.addEventListener('click', () => {
 
 UI.btnScreenshots.addEventListener('click', async () => {
     if (typeof window.JSZip === 'undefined') {
-        showToast('JSZip ещё загружается...');
+        showToast('JSZip загружается…');
         return;
     }
     const zip = new window.JSZip();
@@ -689,11 +704,9 @@ UI.btnScreenshots.addEventListener('click', async () => {
     }
     const content = await zip.generateAsync({ type: 'blob' });
     downloadFile(content, `gravity_visualizer_6views_${Date.now()}.zip`, 'application/zip');
-    log('Сохранены скриншоты всех 6 видов (ZIP)');
-    showToast('ZIP со всеми 6 видами сохранён');
+    log('ZIP-скриншоты сохранены');
 });
 
-// Keyboard shortcuts
 const VP_KEYS = {
     '1': 'vp-3d-side',
     '2': 'vp-3d-iso',
@@ -712,15 +725,17 @@ window.addEventListener('keydown', (e) => {
     } else if (e.key === 'r' || e.key === 'R') {
         r3d.resetCameras();
         r2d.resetViews();
-        showToast('Камеры сброшены');
     } else if (e.key === 'f' || e.key === 'F') {
         if (state.selectedBodyId) UI.btnFollowBody.click();
     } else if (e.key === 's' || e.key === 'S') {
         toggleSpawnMode();
+    } else if (e.key === '?') {
+        UI.helpPopover.classList.toggle('open');
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
         deleteSelected();
     } else if (e.key === 'Escape') {
-        if (state.maximizedId) toggleMaximize(null);
+        if (UI.helpPopover.classList.contains('open')) UI.helpPopover.classList.remove('open');
+        else if (state.maximizedId) toggleMaximize(null);
         else if (UI.drawer.classList.contains('open')) toggleDrawer(false);
         else if (state.spawnMode) toggleSpawnMode(false);
     } else if (VP_KEYS[e.key]) {
@@ -728,7 +743,6 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
-// ---------- MAIN ANIMATION LOOP (never cancelled on pause!) ----------
 let frameCount = 0;
 let fpsTimer = performance.now();
 let lastUiUpdate = 0;
@@ -750,19 +764,16 @@ function loop(now) {
     r3d.render(physics.time);
     r2d.render();
 
-    // Throttled live DOM updates (~12Hz)
     if (now - lastUiUpdate > 85) {
         lastUiUpdate = now;
         if (state.selectedBodyId) updateInfoCard();
     }
 }
 
-// ---------- INIT ----------
 populatePresets();
 populateQuickAdd();
 applyTheme(state.theme);
 loadPreset('solar');
 requestAnimationFrame(loop);
 
-// Expose clean debug handle
 window.gvApp = { state, physics, r3d, r2d, loadPreset, selectBody, toggleMaximize, toggleDrawer, applyTheme };

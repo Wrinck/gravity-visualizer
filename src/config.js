@@ -60,22 +60,22 @@ export function computeVisualRadius(mass, density = 3000, isBH = false, G = CFG.
 
 export function computeBodyColor(mass, isBH = false, explicitColor = null) {
     if (explicitColor) return explicitColor;
-    if (isBH) return '#090b12';
-    // Physically inspired spectral palette by mass
-    if (mass >= 800) return '#fbbf24';     // G-type bright yellow star
-    if (mass >= 350) return '#60a5fa';     // B/A-type blue-white star
-    if (mass >= 120) return '#fb923c';     // K-type orange dwarf
-    if (mass >= 25) return '#38bdf8';      // Ice / gas giant
-    if (mass >= 8) return '#34d399';       // Terrestrial / ocean world
-    if (mass >= 2) return '#c084fc';       // Minor planet / exoplanet
-    return '#e2e8f0';                      // Comet / asteroid
+    if (isBH) return '#09090b';
+    // Restrained astronomical spectral palette
+    if (mass >= 800) return '#e5b869';     // G-type warm gold
+    if (mass >= 350) return '#b9d4f5';     // B/A-type pale blue-white
+    if (mass >= 120) return '#de9151';     // K-type muted amber
+    if (mass >= 25) return '#7eb6d9';      // Ice giant slate-blue
+    if (mass >= 8) return '#6bbf99';       // Terrestrial sage
+    if (mass >= 2) return '#b8a9c9';       // Minor world muted lilac
+    return '#d4d4d8';                      // Comet neutral silver
 }
 
 export function inferBodyKind(mass, isBH = false) {
-    if (isBH) return { kind: 'bh', icon: '🌑', label: 'Чёрная дыра' };
-    if (mass >= 120) return { kind: 'star', icon: '⭐', label: 'Звезда' };
-    if (mass >= 2) return { kind: 'planet', icon: '🪐', label: 'Планета' };
-    return { kind: 'comet', icon: '☄️', label: 'Комета' };
+    if (isBH) return { kind: 'bh', label: 'Чёрная дыра' };
+    if (mass >= 120) return { kind: 'star', label: 'Звезда' };
+    if (mass >= 2) return { kind: 'planet', label: 'Планета' };
+    return { kind: 'comet', label: 'Комета' };
 }
 
 export function formatMass(mass, units = 'si') {
@@ -142,8 +142,7 @@ export const SCENE_PRESETS = {
         id: 'solar',
         name: 'Планетарная система',
         short: 'Солнечная',
-        icon: '🌞',
-        description: 'Звезда и 4 планеты на устойчивых орбитах + наклонная комета.',
+        description: 'Звезда и 4 планеты на устойчивых орбитах + наклонная комета',
         c: 40,
         relativity: false,
         collisionMode: 'merge',
@@ -153,12 +152,12 @@ export const SCENE_PRESETS = {
             const G = CFG.G;
             const vc = (r) => Math.sqrt((G * M) / r);
             return [
-                { name: 'Гелиос', mass: M, density: 1408, pos: [0, 0, 0], vel: [0, 0, 0], color: '#fbbf24' },
-                { name: 'Меркурий', mass: 6, density: 5427, pos: [12, 0, 0], vel: [0, 0, vc(12)], color: '#cbd5e1' },
-                { name: 'Венера', mass: 14, density: 5243, pos: [0, 0, -19.5], vel: [vc(19.5), 0, 0], color: '#f59e0b' },
-                { name: 'Земля', mass: 18, density: 5514, pos: [-28, 0.8, 0], vel: [0, -0.35, -vc(28)], color: '#38bdf8' },
-                { name: 'Марс', mass: 10, density: 3933, pos: [0, -0.5, 38], vel: [-vc(38) * 0.96, 0.15, 0], color: '#f87171' },
-                { name: 'Комета', mass: 0.8, density: 700, pos: [44, 5.5, -16], vel: [-1.1, -0.55, 2.9], color: '#67e8f9' },
+                { name: 'Гелиос', mass: M, density: 1408, pos: [0, 0, 0], vel: [0, 0, 0], color: '#eab863' },
+                { name: 'Меркурий', mass: 6, density: 5427, pos: [12, 0, 0], vel: [0, 0, vc(12)], color: '#d4d4d8' },
+                { name: 'Венера', mass: 14, density: 5243, pos: [0, 0, -19.5], vel: [vc(19.5), 0, 0], color: '#d99b52' },
+                { name: 'Земля', mass: 18, density: 5514, pos: [-28, 0.8, 0], vel: [0, -0.35, -vc(28)], color: '#6cb4dc' },
+                { name: 'Марс', mass: 10, density: 3933, pos: [0, -0.5, 38], vel: [-vc(38) * 0.96, 0.15, 0], color: '#d9776c' },
+                { name: 'Комета', mass: 0.8, density: 700, pos: [44, 5.5, -16], vel: [-1.1, -0.55, 2.9], color: '#a1d6e2' },
             ];
         },
     },
@@ -166,8 +165,7 @@ export const SCENE_PRESETS = {
         id: 'binary',
         name: 'Двойная звезда',
         short: 'Двойная',
-        icon: '✨',
-        description: 'Две звезды вокруг общего центра масс и кратная планета.',
+        description: 'Две звезды вокруг общего центра масс и кратная планета',
         c: 40,
         relativity: false,
         collisionMode: 'merge',
@@ -179,10 +177,10 @@ export const SCENE_PRESETS = {
             const vP1 = Math.sqrt((CFG.G * (2 * M)) / 31);
             const vP2 = Math.sqrt((CFG.G * (2 * M)) / 42);
             return [
-                { name: 'Альфа A', mass: M, density: 1800, pos: [-r, 0, 0], vel: [0, 0, vStar], color: '#fbbf24' },
-                { name: 'Альфа B', mass: M, density: 2600, pos: [r, 0, 0], vel: [0, 0, -vStar], color: '#60a5fa' },
-                { name: 'Кеплер-1', mass: 12, density: 4200, pos: [0, 1.5, -31], vel: [vP1, -0.18, 0], color: '#34d399' },
-                { name: 'Омега', mass: 5, density: 3000, pos: [42, -1.2, 0], vel: [0, 0.12, vP2 * 0.94], color: '#c084fc' },
+                { name: 'Альфа A', mass: M, density: 1800, pos: [-r, 0, 0], vel: [0, 0, vStar], color: '#eab863' },
+                { name: 'Альфа B', mass: M, density: 2600, pos: [r, 0, 0], vel: [0, 0, -vStar], color: '#9cc2ee' },
+                { name: 'Кеплер-1', mass: 12, density: 4200, pos: [0, 1.5, -31], vel: [vP1, -0.18, 0], color: '#6bbf99' },
+                { name: 'Омега', mass: 5, density: 3000, pos: [42, -1.2, 0], vel: [0, 0.12, vP2 * 0.94], color: '#a1a1aa' },
             ];
         },
     },
@@ -190,8 +188,7 @@ export const SCENE_PRESETS = {
         id: 'figure8',
         name: 'Восьмёрка (3 тела)',
         short: 'Восьмёрка',
-        icon: '♾️',
-        description: 'Классическая периодическая хореография Ченсинера–Монтгомери.',
+        description: 'Периодическая хореография Ченсинера–Монтгомери',
         c: 80,
         relativity: false,
         collisionMode: 'elastic',
@@ -205,9 +202,9 @@ export const SCENE_PRESETS = {
             const vx3 = -0.93240737 * sv;
             const vz3 = -0.86473146 * sv;
             return [
-                { name: 'Тело 1', mass: M, density: 3000, pos: [x1, 0, z1], vel: [-0.5 * vx3, 0, -0.5 * vz3], color: '#38bdf8' },
-                { name: 'Тело 2', mass: M, density: 3000, pos: [-x1, 0, -z1], vel: [-0.5 * vx3, 0, -0.5 * vz3], color: '#fbbf24' },
-                { name: 'Тело 3', mass: M, density: 3000, pos: [0, 0, 0], vel: [vx3, 0, vz3], color: '#f472b6' },
+                { name: 'Тело 1', mass: M, density: 3000, pos: [x1, 0, z1], vel: [-0.5 * vx3, 0, -0.5 * vz3], color: '#fafafa' },
+                { name: 'Тело 2', mass: M, density: 3000, pos: [-x1, 0, -z1], vel: [-0.5 * vx3, 0, -0.5 * vz3], color: '#e5b869' },
+                { name: 'Тело 3', mass: M, density: 3000, pos: [0, 0, 0], vel: [vx3, 0, vz3], color: '#7eb6d9' },
             ];
         },
     },
@@ -215,8 +212,7 @@ export const SCENE_PRESETS = {
         id: 'precession',
         name: 'Прецессия орбиты (ОТО)',
         short: 'Прецессия',
-        icon: '🌀',
-        description: 'Эксцентричная орбита у Чёрной дыры: включите/выключите ОТО.',
+        description: 'Эксцентричная орбита у Чёрной дыры с 1PN-поправкой',
         c: 34,
         relativity: true,
         collisionMode: 'bh',
@@ -228,9 +224,9 @@ export const SCENE_PRESETS = {
             const vp = Math.sqrt(CFG.G * M * (2 / rp - 1 / a));
             const vo = Math.sqrt((CFG.G * M) / 36);
             return [
-                { name: 'Стрелец A*', mass: M, density: 1e18, isBH: true, pos: [0, 0, 0], vel: [0, 0, 0], color: '#090b12' },
-                { name: 'Звезда S2', mass: 4, density: 4000, pos: [rp, 0, 0], vel: [0, 0, vp], color: '#38bdf8' },
-                { name: 'Маяк', mass: 6, density: 3500, pos: [-36, 1.2, 0], vel: [0, -0.1, -vo], color: '#34d399' },
+                { name: 'Стрелец A*', mass: M, density: 1e18, isBH: true, pos: [0, 0, 0], vel: [0, 0, 0], color: '#09090b' },
+                { name: 'Звезда S2', mass: 4, density: 4000, pos: [rp, 0, 0], vel: [0, 0, vp], color: '#e4e4e7' },
+                { name: 'Маяк', mass: 6, density: 3500, pos: [-36, 1.2, 0], vel: [0, -0.1, -vo], color: '#6bbf99' },
             ];
         },
     },
@@ -238,8 +234,7 @@ export const SCENE_PRESETS = {
         id: 'bh_merger',
         name: 'Слияние чёрных дыр',
         short: 'Слияние ЧД',
-        icon: '🌑',
-        description: 'Две вращающиеся чёрные дыры и звёзды-свидетели.',
+        description: 'Две сближающиеся чёрные дыры и звёзды-свидетели',
         c: 36,
         relativity: true,
         collisionMode: 'bh',
@@ -251,10 +246,10 @@ export const SCENE_PRESETS = {
             const vStar1 = Math.sqrt((CFG.G * (2 * M)) / 30);
             const vStar2 = Math.sqrt((CFG.G * (2 * M)) / 40);
             return [
-                { name: 'Гаргантюа A', mass: M, density: 1e18, isBH: true, pos: [-r, 0, 0], vel: [0, 0, vSub], color: '#090b12' },
-                { name: 'Гаргантюа B', mass: M, density: 1e18, isBH: true, pos: [r, 0, 0], vel: [0, 0, -vSub], color: '#090b12' },
-                { name: 'Звезда-1', mass: 12, density: 2800, pos: [0, 2.2, 30], vel: [-vStar1, -0.25, 0], color: '#fde047' },
-                { name: 'Звезда-2', mass: 8, density: 3200, pos: [0, -1.8, -40], vel: [vStar2, 0.2, 0], color: '#60a5fa' },
+                { name: 'Гаргантюа A', mass: M, density: 1e18, isBH: true, pos: [-r, 0, 0], vel: [0, 0, vSub], color: '#09090b' },
+                { name: 'Гаргантюа B', mass: M, density: 1e18, isBH: true, pos: [r, 0, 0], vel: [0, 0, -vSub], color: '#09090b' },
+                { name: 'Звезда-1', mass: 12, density: 2800, pos: [0, 2.2, 30], vel: [-vStar1, -0.25, 0], color: '#e5b869' },
+                { name: 'Звезда-2', mass: 8, density: 3200, pos: [0, -1.8, -40], vel: [vStar2, 0.2, 0], color: '#9cc2ee' },
             ];
         },
     },
@@ -262,8 +257,7 @@ export const SCENE_PRESETS = {
         id: 'ring',
         name: 'Аккреционное кольцо',
         short: 'Кольцо',
-        icon: '💫',
-        description: 'Массивное ядро и 18 кеплеровских тел в плоском диске.',
+        description: 'Массивное ядро и 18 тел на кеплеровских орбитах',
         c: 45,
         relativity: false,
         collisionMode: 'merge',
@@ -271,10 +265,10 @@ export const SCENE_PRESETS = {
         build() {
             const M = 1200;
             const bodies = [
-                { name: 'Ядро', mass: M, density: 2200, pos: [0, 0, 0], vel: [0, 0, 0], color: '#fbbf24' },
+                { name: 'Ядро', mass: M, density: 2200, pos: [0, 0, 0], vel: [0, 0, 0], color: '#eab863' },
             ];
             const count = 18;
-            const colors = ['#38bdf8', '#818cf8', '#34d399', '#c084fc', '#67e8f9', '#fb923c'];
+            const colors = ['#d4d4d8', '#a1a1aa', '#7eb6d9', '#e5b869', '#6bbf99'];
             for (let i = 0; i < count; i++) {
                 const ang = (i / count) * Math.PI * 2;
                 const r = 15 + (i % 3) * 6.5;
@@ -295,8 +289,8 @@ export const SCENE_PRESETS = {
 };
 
 export const SINGLE_BODY_PRESETS = {
-    star: { label: 'Звезда', icon: '⭐', mass: 450, density: 1800, isBH: false, color: '#fbbf24' },
-    planet: { label: 'Планета', icon: '🪐', mass: 16, density: 4500, isBH: false, color: '#38bdf8' },
-    bh: { label: 'Ч. дыра', icon: '🌑', mass: 750, density: 1e18, isBH: true, color: '#090b12' },
-    comet: { label: 'Комета', icon: '☄️', mass: 0.9, density: 800, isBH: false, color: '#67e8f9' },
+    star: { label: 'Звезда', mass: 450, density: 1800, isBH: false, color: '#eab863' },
+    planet: { label: 'Планета', mass: 16, density: 4500, isBH: false, color: '#7eb6d9' },
+    bh: { label: 'Чёрная дыра', mass: 750, density: 1e18, isBH: true, color: '#09090b' },
+    comet: { label: 'Комета', mass: 0.9, density: 800, isBH: false, color: '#d4d4d8' },
 };
